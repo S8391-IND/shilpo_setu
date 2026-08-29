@@ -1,0 +1,36 @@
+﻿# Python
+**/__pycache__/
+*.py[cod]
+*.class
+*.env
+.venv
+venv/
+ENV/
+
+# Flutter / Dart
+shilpo_mitro/build/
+shilpo_mitro/.dart_tool/
+shilpo_mitro/.pub-cache/
+shilpo_mitro/.pub/
+shilpo_mitro/.flutter-plugins-dependencies
+shilpo_mitro/.widget_preview/
+shilpo_mitro/android/app/debug/
+shilpo_mitro/android/app/profile/
+shilpo_mitro/android/app/release/
+shilpo_mitro/coverage/
+shilpo_mitro/doc/api/
+shilpo_mitro/ios/Flutter/.last_build_id
+
+# IDEs & System
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+*.log
+*.swp
+.history
+
+# Test outputs
+image_processing_pipeline/test_output/
