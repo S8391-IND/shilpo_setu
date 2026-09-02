@@ -1,4 +1,4 @@
-﻿# Python
+# Python
 **/__pycache__/
 *.py[cod]
 *.class
@@ -20,6 +20,9 @@ shilpo_mitro/android/app/release/
 shilpo_mitro/coverage/
 shilpo_mitro/doc/api/
 shilpo_mitro/ios/Flutter/.last_build_id
+*.apk
+*.aab
+
 
 # IDEs & System
 .idea/

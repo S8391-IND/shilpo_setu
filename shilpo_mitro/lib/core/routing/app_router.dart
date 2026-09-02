@@ -34,11 +34,7 @@ import '../../features/seller/tools/screens/authenticity_qr_screen.dart';
 // Buyer Section
 import '../../features/buyer/home/screens/buyer_home_screen.dart';
 import '../../features/buyer/explore/screens/explore_screen.dart';
-import '../../features/buyer/explore/screens/category_screen.dart';
-import '../../features/buyer/explore/screens/artisan_profile_screen.dart';
-import '../../features/buyer/product/screens/product_detail_buyer.dart';
 import '../../features/buyer/cart/screens/cart_screen.dart';
-import '../../features/buyer/cart/screens/checkout_screen.dart';
 import '../../features/buyer/orders/screens/buyer_orders_screen.dart';
 import '../../features/buyer/orders/screens/order_tracking_screen.dart';
 import '../../features/buyer/custom_order/screens/custom_order_screen.dart';
@@ -50,6 +46,8 @@ import '../../features/chat/screens/chat_screen.dart';
 import '../../features/heritage/screens/heritage_home_screen.dart';
 import '../../features/heritage/screens/craft_story_screen.dart';
 import '../../features/community/screens/community_feed_screen.dart';
+import '../../features/community/screens/group_project_detail_screen.dart';
+import '../../features/community/screens/create_post_screen.dart';
 import '../../features/leaderboard/screens/leaderboard_screen.dart';
 import '../../features/tutorials/screens/tutorials_home_screen.dart';
 import '../../features/financial_aid/screens/financial_aid_home_screen.dart';
@@ -278,6 +276,40 @@ final appRouter = GoRouter(
         StatefulShellBranch(routes: [GoRoute(path: '/buyer/cart', builder: (context, state) => const CartScreen())]),
         StatefulShellBranch(routes: [GoRoute(path: '/buyer/heritage', builder: (context, state) => const HeritageHomeScreen())]),
         StatefulShellBranch(routes: [GoRoute(path: '/buyer/profile', builder: (context, state) => const ProfileScreen())]),
+      ],
+    ),
+
+    // --- COMMUNITY & ARTISAN COLLABORATION ROUTES ---
+    GoRoute(
+      path: '/community',
+      builder: (context, state) => const CommunityFeedScreen(),
+      routes: [
+        GoRoute(
+          path: 'project/:projectId',
+          builder: (context, state) => GroupProjectDetailScreen(
+            projectId: state.pathParameters['projectId'] ?? '',
+          ),
+        ),
+        GoRoute(
+          path: 'create-post',
+          builder: (context, state) => const CreatePostScreen(),
+        ),
+      ],
+    ),
+    GoRoute(
+      path: '/seller/community',
+      builder: (context, state) => const CommunityFeedScreen(),
+      routes: [
+        GoRoute(
+          path: 'project/:projectId',
+          builder: (context, state) => GroupProjectDetailScreen(
+            projectId: state.pathParameters['projectId'] ?? '',
+          ),
+        ),
+        GoRoute(
+          path: 'create-post',
+          builder: (context, state) => const CreatePostScreen(),
+        ),
       ],
     ),
 

@@ -105,6 +105,16 @@ class _SellerDashboardState extends ConsumerState<SellerDashboard>
         ),
         actions: [
           IconButton(
+            icon: const Icon(Icons.account_balance_outlined, color: Color(0xFFD97706), size: 23),
+            tooltip: loc.isBengali ? 'হস্তশিল্প ঐতিহ্য' : 'Craft Heritage',
+            onPressed: () => context.push('/heritage'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.groups_outlined, color: Color(0xFF2563EB), size: 24),
+            tooltip: loc.isBengali ? 'কারিগর সমাজ' : 'Artisan Community',
+            onPressed: () => context.push('/community'),
+          ),
+          IconButton(
             icon: const Icon(Icons.notifications_none_rounded, color: Color(0xFF334155), size: 24),
             onPressed: () {},
           ),
@@ -140,6 +150,10 @@ class _SellerDashboardState extends ConsumerState<SellerDashboard>
                     const SizedBox(height: 16),
                     _buildNewProductButton(context, loc),
                     const SizedBox(height: 16),
+                    _buildCommunityCoopBanner(context, loc),
+                    const SizedBox(height: 16),
+                    _buildHeritageSpotlightBanner(context, loc),
+                    const SizedBox(height: 16),
                     _buildCrafterAcademyBanner(context, loc),
                     const SizedBox(height: 20),
                     const QuickActionGrid(),
@@ -160,47 +174,51 @@ class _SellerDashboardState extends ConsumerState<SellerDashboard>
   }
 
   Widget _buildStatGrid(AppLoc loc) {
-    return GridView.count(
-      crossAxisCount: 2,
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 1.45,
-      children: [
-        _statCard(
-          loc.totalEarnings,
-          loc.totalEarningsVal,
-          Icons.currency_rupee_rounded,
-          const Color(0xFF047857),
-          const Color(0xFFECFDF5),
-          loc.earningsGrowth,
-        ),
-        _statCard(
-          loc.activeProducts,
-          loc.activeProductsVal,
-          Icons.inventory_2_outlined,
-          const Color(0xFFC2410C),
-          const Color(0xFFFFF7ED),
-          loc.ratingSubtitle,
-        ),
-        _statCard(
-          loc.newOrders,
-          loc.newOrdersVal,
-          Icons.shopping_bag_outlined,
-          const Color(0xFF2563EB),
-          const Color(0xFFEFF6FF),
-          loc.customOrdersSubtitle,
-        ),
-        _statCard(
-          loc.leaderboardRank,
-          loc.leaderboardRankVal,
-          Icons.emoji_events_outlined,
-          const Color(0xFFD97706),
-          const Color(0xFFFEF3C7),
-          loc.prizeVal,
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return GridView.count(
+          crossAxisCount: 2,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          childAspectRatio: 1.35,
+          children: [
+            _statCard(
+              loc.totalEarnings,
+              loc.totalEarningsVal,
+              Icons.currency_rupee_rounded,
+              const Color(0xFF047857),
+              const Color(0xFFECFDF5),
+              loc.earningsGrowth,
+            ),
+            _statCard(
+              loc.activeProducts,
+              loc.activeProductsVal,
+              Icons.inventory_2_outlined,
+              const Color(0xFFC2410C),
+              const Color(0xFFFFF7ED),
+              loc.ratingSubtitle,
+            ),
+            _statCard(
+              loc.newOrders,
+              loc.newOrdersVal,
+              Icons.shopping_bag_outlined,
+              const Color(0xFF2563EB),
+              const Color(0xFFEFF6FF),
+              loc.customOrdersSubtitle,
+            ),
+            _statCard(
+              loc.leaderboardRank,
+              loc.leaderboardRankVal,
+              Icons.emoji_events_outlined,
+              const Color(0xFFD97706),
+              const Color(0xFFFEF3C7),
+              loc.prizeVal,
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -213,7 +231,7 @@ class _SellerDashboardState extends ConsumerState<SellerDashboard>
     String badgeText,
   ) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -234,45 +252,57 @@ class _SellerDashboardState extends ConsumerState<SellerDashboard>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
                   color: badgeBg,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(icon, color: brandColor, size: 18),
+                child: Icon(icon, color: brandColor, size: 17),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  badgeText,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: brandColor,
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                  decoration: BoxDecoration(
+                    color: badgeBg,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    badgeText,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      color: brandColor,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),
             ],
           ),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 12,
-              color: Color(0xFF64748B),
-              fontWeight: FontWeight.w500,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: Color(0xFF64748B),
+                fontWeight: FontWeight.w500,
+              ),
+              maxLines: 1,
             ),
           ),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF0F172A),
-              letterSpacing: 0.2,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF0F172A),
+                letterSpacing: 0.2,
+              ),
+              maxLines: 1,
             ),
           ),
         ],
@@ -292,7 +322,7 @@ class _SellerDashboardState extends ConsumerState<SellerDashboard>
         scale: _scaleAnimation,
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18),
+          padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 18),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               colors: [Color(0xFFEA580C), Color(0xFFC2410C)],
@@ -345,6 +375,207 @@ class _SellerDashboardState extends ConsumerState<SellerDashboard>
               const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white70, size: 16),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCommunityCoopBanner(BuildContext context, AppLoc loc) {
+    return InkWell(
+      onTap: () => context.push('/community'),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0F172A).withValues(alpha: 0.35),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: goldenYellow.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: goldenYellow.withValues(alpha: 0.3)),
+                  ),
+                  child: const Text('🤝', style: TextStyle(fontSize: 22)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              loc.isBengali ? 'কারিগর সংঘ ও যৌথ বৃহৎ উৎপাদন' : 'Artisan Guilds & Bulk Production',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEA580C),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              '৩টি ওপেন অর্ডার',
+                              style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        loc.isBengali
+                            ? 'দল তৈরি করুন, ₹১০ লক্ষ+ সরকারি ও রপ্তানি অর্ডারে যৌথ কোটা নিন।'
+                            : 'Form teams & split ₹10 Lakhs+ in bulk B2B and festival orders.',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.arrow_forward_ios_rounded, color: goldenYellow, size: 14),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.verified_rounded, color: Color(0xFF38BDF8), size: 14),
+                      const SizedBox(width: 4),
+                      Text(
+                        loc.isBengali ? 'কাঁচামাল পাইকারি ৩০% সাশ্রয়' : '30% Bulk Material Savings',
+                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    loc.isBengali ? 'সংঘে প্রবেশ করুন ➔' : 'Join Guild ➔',
+                    style: const TextStyle(color: goldenYellow, fontSize: 11, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeritageSpotlightBanner(BuildContext context, AppLoc loc) {
+    return InkWell(
+      onTap: () => context.push('/heritage'),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF78350F), Color(0xFF92400E), Color(0xFFB45309)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF78350F).withValues(alpha: 0.35),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: const Icon(Icons.account_balance_rounded, color: Color(0xFFFDE68A), size: 24),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          loc.isBengali ? '🏛️ ভারতের হস্তশিল্প ঐতিহ্য ও জিআই গল্প' : '🏛️ Craft Heritage & GI Archives',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF059669),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'GI CERTIFIED',
+                          style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    loc.isBengali
+                        ? 'বালুচরী, ডোকরা, টেরাকোটা ও মধুবনী হস্তশিল্পের শতবর্ষের ইতিহাস জানুন।'
+                        : 'Explore Baluchari, Dokra, Terracotta & Madhubani royal lineage.',
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 11,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFFFDE68A), size: 14),
+          ],
         ),
       ),
     );

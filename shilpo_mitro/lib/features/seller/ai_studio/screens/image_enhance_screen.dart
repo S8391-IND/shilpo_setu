@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:shilpo_mitro/core/services/voice_assistant_service.dart';
 import 'package:shilpo_mitro/core/widgets/voice_assistant_companion.dart';
 import 'package:shilpo_mitro/features/onboarding/providers/onboarding_provider.dart';
+import '../providers/image_processing_provider.dart';
+import '../services/ai_background_remover_service.dart';
 import '../widgets/processing_animation.dart';
 import '../widgets/before_after_slider.dart';
 import '../widgets/background_picker.dart';
@@ -23,19 +25,36 @@ class _ImageEnhanceScreenState extends ConsumerState<ImageEnhanceScreen> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 2800), () {
-      if (mounted) {
-        setState(() {
-          isProcessing = false;
-        });
+    _startEnhancePipeline();
+  }
 
-        // Speak guidance when enhancement is ready
-        final selectedLanguage = ref.read(selectedLanguageProvider);
-        final loc = AppLoc(selectedLanguage);
-        final msg = ref.read(voiceAssistantProvider.notifier).getImageEnhanceGuidance(loc);
-        ref.read(voiceAssistantProvider.notifier).speak(message: msg);
+  Future<void> _startEnhancePipeline() async {
+    final customBytes = ref.read(customImageBytesProvider);
+
+    if (customBytes != null) {
+      // Run on-device salient background removal and alpha masking
+      final isolatedBytes = await AiBackgroundRemoverService.isolateSubject(customBytes);
+      if (mounted) {
+        ref.read(isolatedTransparentBytesProvider.notifier).state = isolatedBytes;
       }
-    });
+    } else {
+      ref.read(isolatedTransparentBytesProvider.notifier).state = null;
+    }
+
+    // Minimum delay for high-tech processing animation UX
+    await Future.delayed(const Duration(milliseconds: 1600));
+
+    if (mounted) {
+      setState(() {
+        isProcessing = false;
+      });
+
+      // Speak guidance when enhancement is ready
+      final selectedLanguage = ref.read(selectedLanguageProvider);
+      final loc = AppLoc(selectedLanguage);
+      final msg = ref.read(voiceAssistantProvider.notifier).getImageEnhanceGuidance(loc);
+      ref.read(voiceAssistantProvider.notifier).speak(message: msg);
+    }
   }
 
   @override
@@ -43,6 +62,10 @@ class _ImageEnhanceScreenState extends ConsumerState<ImageEnhanceScreen> {
     final selectedLanguage = ref.watch(selectedLanguageProvider);
     final loc = AppLoc(selectedLanguage);
     final enhanceGuidance = ref.read(voiceAssistantProvider.notifier).getImageEnhanceGuidance(loc);
+    final rawUrl = ref.watch(rawImageUrlProvider);
+    final enhancedUrl = ref.watch(enhancedImageUrlProvider);
+    final customBytes = ref.watch(customImageBytesProvider);
+    final isolatedBytes = ref.watch(isolatedTransparentBytesProvider);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -92,6 +115,10 @@ class _ImageEnhanceScreenState extends ConsumerState<ImageEnhanceScreen> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(20),
                         child: BeforeAfterSlider(
+                          rawImageUrl: rawUrl,
+                          enhancedImageUrl: enhancedUrl,
+                          customBytes: customBytes,
+                          isolatedTransparentBytes: isolatedBytes,
                           backdropType: _selectedBackdrop,
                         ),
                       ),
@@ -125,6 +152,7 @@ class _ImageEnhanceScreenState extends ConsumerState<ImageEnhanceScreen> {
                           setState(() {
                             _selectedBackdrop = type;
                           });
+                          ref.read(selectedBackgroundProvider.notifier).state = type;
                         },
                       ),
                       const SizedBox(height: 16),

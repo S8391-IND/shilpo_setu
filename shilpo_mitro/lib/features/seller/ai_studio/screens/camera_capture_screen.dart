@@ -1,10 +1,8 @@
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:shilpo_mitro/core/theme/app_colors.dart';
 import 'package:shilpo_mitro/core/localization/app_localizations.dart';
 import 'package:shilpo_mitro/core/services/voice_assistant_service.dart';
@@ -31,22 +29,34 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen>
   final List<Map<String, String>> _sampleCrafts = [
     {
       'title': 'মাটির ফুলদানি / Terracotta Vase',
+      'titleClean': 'বিষ্ণুপুরি টেরাকোটা ফুলদানি',
+      'category': 'পোড়ামাটি ও মৃৎশিল্প',
       'image': 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80',
+      'enhanced': 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=800&q=80',
       'icon': '🏺',
     },
     {
       'title': 'জামদানি শাড়ি / Handloom Saree',
-      'image': 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=800&q=80',
+      'titleClean': 'শান্তিপুরী হাতে বোনা জামদানি শাড়ি',
+      'category': 'তাঁত ও টেক্সটাইল',
+      'image': 'https://images.unsplash.com/photo-1606744837616-56c9a5c6a6eb?auto=format&fit=crop&w=800&q=80',
+      'enhanced': 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=800&q=80',
       'icon': '🧶',
     },
     {
       'title': 'কাঠের হাতি / Wooden Elephant',
-      'image': 'https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=800&q=80',
+      'titleClean': 'নতুনগ্রাম হস্তনির্মিত পেঁচা ও হাতি ভাস্কর্য',
+      'category': 'কাঠের ভাস্কর্য',
+      'image': 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&q=80',
+      'enhanced': 'https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=800&q=80',
       'icon': '🪵',
     },
     {
       'title': 'ডোকরা ভাস্কর্য / Dokra Metal Art',
+      'titleClean': 'বিকনা ডোকরা প্রাচীন পিতল নৃত্যশিল্পী',
+      'category': 'ধাতব ঢালাই ও ডোকরা',
       'image': 'https://images.unsplash.com/photo-1582560475093-ba66accbc424?auto=format&fit=crop&w=800&q=80',
+      'enhanced': 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80',
       'icon': '⚒',
     },
   ];
@@ -75,58 +85,110 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen>
   }
 
   Future<void> _capturePhoto() async {
-    setState(() {
-      _isFlashing = true;
-    });
-
-    await Future.delayed(const Duration(milliseconds: 180));
-    if (!mounted) return;
-
-    setState(() {
-      _isFlashing = false;
-    });
-
-    // Try real camera hardware on Android/iOS
     try {
-      if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-        final status = await Permission.camera.request();
-        if (status.isGranted) {
-          final XFile? photo = await _picker.pickImage(
-            source: ImageSource.camera,
-            preferredCameraDevice: CameraDevice.rear,
-          );
-          if (photo != null && mounted) {
-            ref.read(rawImageProvider.notifier).state = File(photo.path);
-            context.push('/seller/dashboard/studio/enhance');
-            return;
-          }
+      final XFile? photo = await _picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 88,
+        maxWidth: 1600,
+        maxHeight: 1600,
+      );
+
+      if (photo != null && mounted) {
+        setState(() {
+          _isFlashing = true;
+        });
+
+        final bytes = await photo.readAsBytes();
+        
+        await Future.delayed(const Duration(milliseconds: 140));
+        if (!mounted) return;
+
+        setState(() {
+          _isFlashing = false;
+        });
+
+        final craft = _sampleCrafts[_selectedCraftIndex];
+        ref.read(customImageBytesProvider.notifier).state = bytes;
+        ref.read(isolatedTransparentBytesProvider.notifier).state = null;
+        ref.read(selectedCraftTitleProvider.notifier).state = craft['titleClean']!;
+        ref.read(selectedCraftCategoryProvider.notifier).state = craft['category']!;
+        ref.read(rawImageUrlProvider.notifier).state = photo.path;
+        ref.read(enhancedImageUrlProvider.notifier).state = photo.path;
+
+        if (mounted) {
+          context.push('/seller/dashboard/studio/enhance');
         }
       }
     } catch (e) {
       if (kDebugMode) {
-        print('Camera capture hardware fallback: $e');
+        print('Camera capture error: $e');
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('ক্যামেরা চালু করতে সমস্যা হয়েছে: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
       }
     }
+  }
 
-    // Fallback/Simulated viewfinder capture for desktop & test environments
-    if (mounted) {
-      context.push('/seller/dashboard/studio/enhance');
-    }
+  void _useSamplePreset() {
+    setState(() {
+      _isFlashing = true;
+    });
+
+    Future.delayed(const Duration(milliseconds: 180), () {
+      if (!mounted) return;
+      setState(() {
+        _isFlashing = false;
+      });
+
+      final craft = _sampleCrafts[_selectedCraftIndex];
+      ref.read(selectedCraftTitleProvider.notifier).state = craft['titleClean']!;
+      ref.read(selectedCraftCategoryProvider.notifier).state = craft['category']!;
+      ref.read(rawImageUrlProvider.notifier).state = craft['image']!;
+      ref.read(enhancedImageUrlProvider.notifier).state = craft['enhanced']!;
+      ref.read(customImageBytesProvider.notifier).state = null;
+      ref.read(isolatedTransparentBytesProvider.notifier).state = null;
+
+      if (mounted) {
+        context.push('/seller/dashboard/studio/enhance');
+      }
+    });
   }
 
   Future<void> _pickFromGallery() async {
     try {
-      final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
+      final XFile? image = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 88,
+        maxWidth: 1600,
+        maxHeight: 1600,
+      );
       if (image != null && mounted) {
-        ref.read(rawImageProvider.notifier).state = File(image.path);
+        final bytes = await image.readAsBytes();
+        final craft = _sampleCrafts[_selectedCraftIndex];
+        ref.read(customImageBytesProvider.notifier).state = bytes;
+        ref.read(isolatedTransparentBytesProvider.notifier).state = null;
+        ref.read(selectedCraftTitleProvider.notifier).state = craft['titleClean']!;
+        ref.read(selectedCraftCategoryProvider.notifier).state = craft['category']!;
+        ref.read(rawImageUrlProvider.notifier).state = image.path;
+        ref.read(enhancedImageUrlProvider.notifier).state = image.path;
         context.push('/seller/dashboard/studio/enhance');
       }
     } catch (e) {
       if (kDebugMode) {
-        print('Gallery picker fallback: $e');
+        print('Gallery picker error: $e');
       }
       if (mounted) {
-        _capturePhoto();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('গ্যালারি খুলতে সমস্যা হয়েছে: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
       }
     }
   }
@@ -186,13 +248,11 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen>
               ),
               child: Stack(
                 children: [
-                  // Corner accents
                   _buildCorner(Alignment.topLeft),
                   _buildCorner(Alignment.topRight),
                   _buildCorner(Alignment.bottomLeft),
                   _buildCorner(Alignment.bottomRight),
 
-                  // Center Alignment Crosshair
                   Center(
                     child: Container(
                       width: 24,
@@ -249,7 +309,7 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen>
                   ),
                 ),
 
-                // Spoken Voice Assistant Banner for Illiterate Artisans
+                // Spoken Voice Assistant Banner
                 VoiceAssistantCompanion(
                   customMessage: cameraGuidance,
                   autoPlay: false,
@@ -287,6 +347,30 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen>
                         ),
                       );
                     },
+                  ),
+                ),
+                const SizedBox(height: 6),
+                // Demo Preset Quick Process Pill
+                GestureDetector(
+                  onTap: _useSamplePreset,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: saffronGold.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: saffronGold.withValues(alpha: 0.6)),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.auto_awesome, color: goldenYellow, size: 13),
+                        SizedBox(width: 5),
+                        Text(
+                          'বা এই নমুনা ক্রাফট দিয়ে টেস্ট করুন / Test with Demo Craft',
+                          style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -345,7 +429,7 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen>
                                   color: saffronGold.withValues(alpha: 0.4 + _pulseController.value * 0.4),
                                   blurRadius: 20,
                                   spreadRadius: 4,
-                                ),
+                                 ),
                               ],
                             ),
                             child: Center(
@@ -364,7 +448,7 @@ class _CameraCaptureScreenState extends ConsumerState<CameraCaptureScreen>
                       ),
                     ),
 
-                    // Switch Mode / Auto Focus
+                    // Switch Mode / Cycle craft
                     InkWell(
                       onTap: () {
                         setState(() {

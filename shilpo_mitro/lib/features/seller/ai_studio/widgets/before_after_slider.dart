@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shilpo_mitro/core/theme/app_colors.dart';
@@ -7,12 +8,16 @@ import 'package:shilpo_mitro/features/onboarding/providers/onboarding_provider.d
 class BeforeAfterSlider extends ConsumerStatefulWidget {
   final String? rawImageUrl;
   final String? enhancedImageUrl;
+  final Uint8List? customBytes;
+  final Uint8List? isolatedTransparentBytes;
   final String backdropType;
 
   const BeforeAfterSlider({
     super.key,
     this.rawImageUrl,
     this.enhancedImageUrl,
+    this.customBytes,
+    this.isolatedTransparentBytes,
     this.backdropType = 'white',
   });
 
@@ -24,9 +29,9 @@ class _BeforeAfterSliderState extends ConsumerState<BeforeAfterSlider> {
   double _dividerPosition = 0.5;
 
   final String _defaultRaw =
-      'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80'; // Raw terracotta craft in workshop
+      'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80';
   final String _defaultEnhanced =
-      'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=800&q=80'; // Studio terracotta craft
+      'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=800&q=80';
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +56,12 @@ class _BeforeAfterSliderState extends ConsumerState<BeforeAfterSlider> {
                 fit: StackFit.expand,
                 children: [
                   // 1. Enhanced Studio Image (Right / Base Layer)
-                  _buildBackdropLayer(widget.backdropType, enhancedSrc),
+                  _buildBackdropLayer(
+                    widget.backdropType,
+                    enhancedSrc,
+                    widget.customBytes,
+                    widget.isolatedTransparentBytes,
+                  ),
 
                   // 2. Raw Normal Photo (Left / Clipped Layer)
                   ClipRect(
@@ -62,20 +72,25 @@ class _BeforeAfterSliderState extends ConsumerState<BeforeAfterSlider> {
                         width: constraints.maxWidth,
                         height: constraints.maxHeight,
                         decoration: BoxDecoration(
-                          image: DecorationImage(
-                            image: NetworkImage(rawSrc),
-                            fit: BoxFit.cover,
-                          ),
+                          image: widget.customBytes != null
+                              ? DecorationImage(
+                                  image: MemoryImage(widget.customBytes!),
+                                  fit: BoxFit.cover,
+                                )
+                              : DecorationImage(
+                                  image: NetworkImage(rawSrc),
+                                  fit: BoxFit.cover,
+                                ),
                         ),
                         child: Container(
-                          // subtle grain/warmth overlay showing raw workshop light
-                          color: Colors.brown.withValues(alpha: 0.12),
+                          // Subtle warm grain overlay showing raw workshop light
+                          color: Colors.brown.withValues(alpha: 0.18),
                         ),
                       ),
                     ),
                   ),
 
-                  // 3. Golden Divider Line
+                  // 3. Divider Line
                   Positioned(
                     left: constraints.maxWidth * _dividerPosition - 2,
                     top: 0,
@@ -129,7 +144,7 @@ class _BeforeAfterSliderState extends ConsumerState<BeforeAfterSlider> {
           },
         ),
 
-        // Floating Badges: "📸 মূল কারিগরি ছবি (Normal Pic)" vs "✨ এআই স্টুডিও ছবি (Enhanced)"
+        // Floating Badges
         Positioned(
           top: 14,
           left: 14,
@@ -217,21 +232,57 @@ class _BeforeAfterSliderState extends ConsumerState<BeforeAfterSlider> {
     );
   }
 
-  Widget _buildBackdropLayer(String type, String imageSrc) {
+  Widget _buildBackdropLayer(
+    String type,
+    String imageSrc,
+    Uint8List? customBytes,
+    Uint8List? isolatedBytes,
+  ) {
     Color bgFill;
+    Color rimColor;
+    List<double> colorMatrix;
+
     switch (type) {
       case 'kraft':
         bgFill = const Color(0xFFEADBCE);
+        rimColor = const Color(0xFFD97706);
+        colorMatrix = const [
+          1.18, 0.02, 0.00, 0.0, 15,
+          0.02, 1.14, 0.00, 0.0, 10,
+          0.00, 0.02, 1.05, 0.0, 5,
+          0.00, 0.00, 0.00, 1.0, 0,
+        ];
         break;
       case 'silk':
         bgFill = const Color(0xFFF3E8FF);
+        rimColor = const Color(0xFF9333EA);
+        colorMatrix = const [
+          1.12, 0.00, 0.04, 0.0, 12,
+          0.00, 1.10, 0.02, 0.0, 8,
+          0.02, 0.00, 1.20, 0.0, 15,
+          0.00, 0.00, 0.00, 1.0, 0,
+        ];
         break;
       case 'dark':
-        bgFill = const Color(0xFF1E293B);
+        bgFill = const Color(0xFF0F172A);
+        rimColor = const Color(0xFFF59E0B);
+        colorMatrix = const [
+          1.25, 0.00, 0.00, 0.0, 18,
+          0.00, 1.22, 0.00, 0.0, 14,
+          0.00, 0.00, 1.15, 0.0, 8,
+          0.00, 0.00, 0.00, 1.0, 0,
+        ];
         break;
       case 'white':
       default:
         bgFill = const Color(0xFFFAFAFA);
+        rimColor = const Color(0xFF3B82F6);
+        colorMatrix = const [
+          1.15, 0.00, 0.00, 0.0, 20,
+          0.00, 1.15, 0.00, 0.0, 20,
+          0.00, 0.00, 1.15, 0.0, 20,
+          0.00, 0.00, 0.00, 1.0, 0,
+        ];
     }
 
     return Container(
@@ -239,24 +290,108 @@ class _BeforeAfterSliderState extends ConsumerState<BeforeAfterSlider> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // Studio Lighting Radial Highlight
+          // 1. Studio Lighting Radial Gradient (Softbox illumination)
           Container(
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 center: Alignment.center,
-                radius: 0.7,
+                radius: 0.85,
                 colors: [
-                  Colors.white.withValues(alpha: 0.9),
+                  type == 'dark'
+                      ? const Color(0xFF1E293B)
+                      : Colors.white.withValues(alpha: 0.95),
                   bgFill,
+                ],
+                stops: const [0.3, 1.0],
+              ),
+            ),
+          ),
+
+          // 2. Raytraced Soft Studio Drop Shadow under Subject
+          Positioned(
+            bottom: 25,
+            left: 40,
+            right: 40,
+            height: 35,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(100),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: type == 'dark' ? 0.6 : 0.28),
+                    blurRadius: 28,
+                    spreadRadius: 6,
+                    offset: const Offset(0, 12),
+                  ),
                 ],
               ),
             ),
           ),
 
-          // Enhanced image with clean alpha shadow
-          Image.network(
-            imageSrc,
-            fit: BoxFit.cover,
+          // 3. Studio AI Enhanced Craft with Background Removal
+          if (isolatedBytes != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+              child: Center(
+                child: Image.memory(
+                  isolatedBytes,
+                  fit: BoxFit.contain,
+                ),
+              ),
+            )
+          else if (customBytes != null)
+            ColorFiltered(
+              colorFilter: ColorFilter.matrix(colorMatrix),
+              child: Image.memory(
+                customBytes,
+                fit: BoxFit.cover,
+              ),
+            )
+          else
+            Image.network(
+              imageSrc,
+              fit: BoxFit.cover,
+            ),
+
+          // 4. Subtle Studio Soft Vignette / Rim Glow
+          Container(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(0.0, -0.2),
+                radius: 0.9,
+                colors: [
+                  Colors.transparent,
+                  rimColor.withValues(alpha: 0.08),
+                  type == 'dark' ? Colors.black.withValues(alpha: 0.35) : Colors.white.withValues(alpha: 0.2),
+                ],
+                stops: const [0.65, 0.85, 1.0],
+              ),
+            ),
+          ),
+
+          // 5. Studio Raytracing Badge Indicator
+          Positioned(
+            bottom: 12,
+            right: 12,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.7),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.white24, width: 0.8),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.light_mode_rounded, color: rimColor, size: 11),
+                  const SizedBox(width: 4),
+                  Text(
+                    'AI Studio Lighting Active (${type.toUpperCase()})',
+                    style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),

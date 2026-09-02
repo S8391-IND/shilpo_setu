@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shilpo_mitro/core/services/voice_assistant_service.dart';
 import 'package:shilpo_mitro/core/widgets/voice_assistant_companion.dart';
 import 'package:shilpo_mitro/features/onboarding/providers/onboarding_provider.dart';
+import '../providers/image_processing_provider.dart';
 
 class ListingPreviewScreen extends ConsumerStatefulWidget {
   const ListingPreviewScreen({super.key});
@@ -112,6 +113,10 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
     final selectedLanguage = ref.watch(selectedLanguageProvider);
     final loc = AppLoc(selectedLanguage);
     final previewGuidance = ref.read(voiceAssistantProvider.notifier).getListingPreviewGuidance(loc);
+    final craftTitle = ref.watch(selectedCraftTitleProvider);
+    final craftCategory = ref.watch(selectedCraftCategoryProvider);
+    final enhancedUrl = ref.watch(enhancedImageUrlProvider);
+    final customBytes = ref.watch(customImageBytesProvider);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -159,12 +164,17 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
                   Container(
                     height: 210,
                     width: double.infinity,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFFF7ED),
-                      image: DecorationImage(
-                        image: NetworkImage('https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80'),
-                        fit: BoxFit.cover,
-                      ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF7ED),
+                      image: customBytes != null
+                          ? DecorationImage(
+                              image: MemoryImage(customBytes),
+                              fit: BoxFit.cover,
+                            )
+                          : DecorationImage(
+                              image: NetworkImage(enhancedUrl),
+                              fit: BoxFit.cover,
+                            ),
                     ),
                   ),
                   Padding(
@@ -179,7 +189,7 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          loc.sampleProductTitle,
+                          craftTitle.isNotEmpty ? craftTitle : loc.sampleProductTitle,
                           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
                         ),
                         const SizedBox(height: 12),
@@ -189,9 +199,9 @@ class _ListingPreviewScreenState extends ConsumerState<ListingPreviewScreen> {
                           spacing: 6,
                           runSpacing: 6,
                           children: [
-                            _buildChip(loc.sampleTag1, const Color(0xFFEA580C), const Color(0xFFFFF7ED)),
-                            _buildChip(loc.sampleTag2, const Color(0xFF2563EB), const Color(0xFFEFF6FF)),
-                            _buildChip(loc.sampleTag3, const Color(0xFF059669), const Color(0xFFECFDF5)),
+                            _buildChip(craftCategory, const Color(0xFFEA580C), const Color(0xFFFFF7ED)),
+                            _buildChip('জিআই সার্টিফাইড', const Color(0xFF2563EB), const Color(0xFFEFF6FF)),
+                            _buildChip('১০০% খাঁটি হস্তশিল্প', const Color(0xFF059669), const Color(0xFFECFDF5)),
                           ],
                         ),
                         const SizedBox(height: 16),
